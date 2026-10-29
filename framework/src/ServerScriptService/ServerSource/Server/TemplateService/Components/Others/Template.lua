@@ -35,7 +35,8 @@
 	- `---- Utilities`     -> require() modules directly, e.g., `local Utils = require(utilsFolder.Utils)`
 	- `---- Superbullet Services` -> declare variables here, fetch in Init() via `Superbullet.GetService("ServiceName")`
 	- `---- Components`    -> sibling components, fetch in Init() via parent service,
-	                          e.g., `local Accessor = TemplateService.Components["Accessor"]`
+	                          e.g., `local Accessor = TemplateService.Accessor`, `local Mutator = TemplateService.Mutator`,
+	                          `local Helper = TemplateService.Components["Helper"]` (.Components holds Others/ modules only)
 	- `---- Datas`         -> local data/state variables, declared directly
 	- `---- Assets`        -> references to game assets/instances, declared directly
 ]]
@@ -56,7 +57,7 @@ local utilsFolder = ReplicatedStorage.SharedSource.Utilities
 ---- Superbullet Services -- [AI NOTE] Declare variables here, assign in Init() via Superbullet.GetService()
 
 
----- Components -- [AI NOTE] Declare variables here, assign in Init() via parent service's .Components["Name"]
+---- Components -- [AI NOTE] Declare variables here, assign in Init() via parent service's .Accessor / .Mutator / .Components["Name"]
 
 
 ---- Datas

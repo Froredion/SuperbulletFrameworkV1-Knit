@@ -36,7 +36,8 @@
 	- `---- Superbullet Services`   -> declare variables here, fetch in Init() via `Superbullet.GetService("ServiceName")`
 	- `---- Superbullet Controllers`-> declare variables here, fetch in Init() via `Superbullet.GetController("ControllerName")`
 	- `---- Components`      -> sibling components, fetch in Init() via parent controller,
-	                            e.g., `local Accessor = TemplateController.Components["Accessor"]`
+	                            e.g., `local Accessor = TemplateController.Accessor`, `local Mutator = TemplateController.Mutator`,
+	                            `local Helper = TemplateController.Components["Helper"]` (.Components holds Others/ modules only)
 	- `---- Datas`           -> local data/state variables, declared directly
 	- `---- Assets`          -> references to game assets/instances, declared directly
 ]]
@@ -57,7 +58,7 @@ local module = {}
 ---- Utilities
 local utilsFolder = ReplicatedStorage.SharedSource.Utilities
 
----- Components -- [AI NOTE] Declare variables here, assign in Init() via parent controller's .Components["Name"]
+---- Components -- [AI NOTE] Declare variables here, assign in Init() via parent controller's .Accessor / .Mutator / .Components["Name"]
 --- main parent components
 local mainParentFolder = script.Parent.Parent
 

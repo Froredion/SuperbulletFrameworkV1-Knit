@@ -41,32 +41,49 @@ The standard Knit framework has a critical flaw: **IntelliSense doesn't work pro
 ### 2c. Component Structure Example
 
 ```lua
--- PlayerDataService/Accessor.lua (Read Operations)
-local PlayerDataGet = {}
+-- PlayerDataService/Components/Accessor.lua (Read Operations)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Superbullet = require(ReplicatedStorage.Packages.Superbullet)
+local module = {}
 
-function PlayerDataGet:GetPlayerLevel(player)
-    return self._playerData[player.UserId].Level
+---- Superbullet Services
+local PlayerDataService
+
+function module.GetPlayerLevel(player)
+    return PlayerDataService.PlayerData[player.UserId].Level
 end
 
-function PlayerDataGet:GetPlayerCurrency(player)
-    return self._playerData[player.UserId].Currency
+function module.GetPlayerCurrency(player)
+    return PlayerDataService.PlayerData[player.UserId].Currency
 end
 
-return PlayerDataGet
+function module.Init()
+    PlayerDataService = Superbullet.GetService("PlayerDataService")
+end
+
+return module
 ```
 
 ```lua
--- PlayerDataService/Mutator.lua (Write Operations)
-local PlayerDataSet = {}
+-- PlayerDataService/Components/Mutator.lua (Write Operations)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Superbullet = require(ReplicatedStorage.Packages.Superbullet)
+local module = {}
 
-function PlayerDataSet:AddExperience(player, amount)
-    local data = self._playerData[player.UserId]
+---- Superbullet Services
+local PlayerDataService
+
+function module.AddExperience(player, amount)
+    local data = PlayerDataService.PlayerData[player.UserId]
     data.Experience += amount
-    self:_CheckLevelUp(player)
 end
 
-function PlayerDataSet:SpendCurrency(player, amount)
-    local data = self._playerData[player.UserId]
+function module.SetPlayerLevel(player, level)
+    PlayerDataService.PlayerData[player.UserId].Level = level
+end
+
+function module.SpendCurrency(player, amount)
+    local data = PlayerDataService.PlayerData[player.UserId]
     if data.Currency >= amount then
         data.Currency -= amount
         return true
@@ -74,23 +91,31 @@ function PlayerDataSet:SpendCurrency(player, amount)
     return false
 end
 
-return PlayerDataSet
+function module.Init()
+    PlayerDataService = Superbullet.GetService("PlayerDataService")
+end
+
+return module
 ```
 
 ```lua
--- PlayerDataService/Others/DataValidator.lua (Additional Component)
-local DataValidator = {}
+-- PlayerDataService/Components/Others/DataValidator.lua (Additional Component)
+local module = {}
 
-function DataValidator:ValidatePlayerData(data)
+function module.ValidatePlayerData(data)
     return data.Level >= 1 and data.Currency >= 0
 end
 
-function DataValidator:SanitizePlayerName(name)
+function module.SanitizePlayerName(name)
     return string.match(name, "^[%w_]+$") and name or "Player"
 end
 
-return DataValidator
+return module
 ```
+
+Components are plain module tables with **dot syntax** (`module.Fn()`). Colon syntax and `self` are only for OOP objects you create with `.new()` inside a component.
+
+Components are **attached** to the parent system, not merged into it. Reach them as `PlayerDataService.Accessor`, `PlayerDataService.Mutator`, and `PlayerDataService.Components.DataValidator` (`.Components` holds `Others/` modules only). See [auto-components.md](../superbullet-knit/auto-components.md) for the full lifecycle.
 
 ### 2d. Complete System Architecture
 
@@ -118,23 +143,26 @@ SuperbulletAI uses an **automated component loading system** that eliminates man
 
 ```lua
 -- init.lua (Main Service File)
-local Knit = require(game:GetService("ReplicatedStorage").Packages.Knit)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Superbullet = require(ReplicatedStorage.Packages.Superbullet)
 
-local PlayerDataService = Knit.CreateService {
+local PlayerDataService = Superbullet.CreateService({
     Name = "PlayerDataService",
     Client = {},
     Instance = script, -- CRITICAL: This enables automatic component loading
-}
+})
 
--- Components are automatically loaded and integrated!
--- No manual require() needed for Get().lua, Set().lua, or Others/
+-- Components are automatically loaded and attached!
+-- No manual require() needed for Accessor.lua, Mutator.lua, or Others/
 
-function PlayerDataService:KnitStart()
+function PlayerDataService:SuperbulletStart()
+    -- self.Accessor, self.Mutator and self.Components are available from here on
     print("PlayerDataService started!")
 end
 
-function PlayerDataService:KnitInit()
-    self._playerData = {}
+function PlayerDataService:SuperbulletInit()
+    -- self.Accessor, self.Mutator and self.Components are NOT attached yet here
+    self.PlayerData = {}
     print("PlayerDataService initialized!")
 end
 
@@ -144,10 +172,12 @@ return PlayerDataService
 **Key Points:**
 
 - `Instance = script` enables automatic component loading
-- Framework automatically loads all components from `Components/` folder
-- All component methods are merged into the parent service
+- Framework automatically loads all components from `Components/` folder and calls their `Init()` / `Start()`
+- Components are attached, not merged: `self.Accessor`, `self.Mutator`, `self.Components.<Name>` (`Others/` modules only)
+- Components are attached after `SuperbulletInit()`, so use them from `SuperbulletStart()` onward
 - No manual `require()` calls needed
-- Both `Accessor.lua`/`Mutator.lua` and `Get().lua`/`Set().lua` naming conventions are supported
+- Both `Accessor.lua`/`Mutator.lua` and `Get().lua`/`Set().lua` naming conventions are supported (`self.GetComponent` / `self.SetComponent` are aliases)
+- `Superbullet` and `Knit` are the same module, and `SuperbulletInit`/`SuperbulletStart` are interchangeable with `KnitInit`/`KnitStart`
 
 **Init vs Start — No Yielding in Init:**
 
@@ -211,15 +241,15 @@ end
 
 ```lua
 -- Accessor.lua
-local PlayerDataGet = {}
-local Set = require(script.Parent.Mutator) -- FORBIDDEN!
+local module = {}
+local Mutator = require(script.Parent.Mutator) -- FORBIDDEN!
 
-function PlayerDataGet:GetAndModifyLevel(player)
-    Set:SetPlayerLevel(player, 100) -- This breaks architecture!
-    return self:GetPlayerLevel(player)
+function module.GetAndModifyLevel(player)
+    Mutator.SetPlayerLevel(player, 100) -- This breaks architecture!
+    return module.GetPlayerLevel(player)
 end
 
-return PlayerDataGet
+return module
 ```
 
 **✅ DO THIS INSTEAD:**
@@ -227,8 +257,8 @@ return PlayerDataGet
 ```lua
 -- init.lua (Parent System)
 function PlayerDataService:GetAndModifyLevel(player)
-    self:SetPlayerLevel(player, 100) -- Coordinate through parent
-    return self:GetPlayerLevel(player)
+    self.Mutator.SetPlayerLevel(player, 100) -- Coordinate through parent
+    return self.Accessor.GetPlayerLevel(player)
 end
 ```
 
@@ -257,12 +287,12 @@ The parent system (`init.lua`) acts as the **coordinator** for all component int
 ```lua
 -- init.lua
 function PlayerDataService:ProcessLevelUp(player)
-    -- Coordinate between Get and Set through parent
-    local currentLevel = self:GetPlayerLevel(player) -- Calls Accessor.lua
-    self:SetPlayerLevel(player, currentLevel + 1)    -- Calls Mutator.lua
+    -- Coordinate between Accessor and Mutator through parent
+    local currentLevel = self.Accessor.GetPlayerLevel(player) -- Calls Accessor.lua
+    self.Mutator.SetPlayerLevel(player, currentLevel + 1)     -- Calls Mutator.lua
 
     -- Can also call Others/ components
-    self:ValidatePlayerData(player) -- Calls Others/DataValidator.lua
+    self.Components.DataValidator.ValidatePlayerData(self.PlayerData[player.UserId]) -- Calls Others/DataValidator.lua
 end
 ```
 

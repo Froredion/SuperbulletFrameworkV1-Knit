@@ -35,8 +35,9 @@
 	SECTION HEADERS:
 	- `---- Utilities`     -> require() modules directly, e.g., `local Utils = require(utilsFolder.Utils)`
 	- `---- Superbullet Services` -> declare variables here, fetch in Init() via `Superbullet.GetService("ServiceName")`
-	- `---- Components`    -> sibling components, fetch in Init() via parent service,
-	                          e.g., `local Accessor = TemplateService.Components["Accessor"]`
+	- `---- Components`    -> sibling Others/ components, fetch in Init() via parent service,
+	                          e.g., `local Helper = TemplateService.Components["Helper"]`
+	                          Never fetch the Accessor here: Accessor <-> Mutator goes through the parent service.
 	- `---- Datas`         -> local data/state variables, declared directly
 	- `---- Assets`        -> references to game assets/instances, declared directly
 ]]
@@ -56,7 +57,7 @@ local module = {}
 ---- Superbullet Services -- [AI NOTE] Declare variables here, assign in Init() via Superbullet.GetService()
 
 
----- Components -- [AI NOTE] Declare variables here, assign in Init() via parent service's .Components["Name"]
+---- Components -- [AI NOTE] Declare variables here, assign in Init() via parent service's .Components["Name"] (Others/ only, never the Accessor)
 
 
 ---- Datas
