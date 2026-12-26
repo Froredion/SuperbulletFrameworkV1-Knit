@@ -154,8 +154,10 @@ end)
 #### 6. Client Methods (Called from client)
 
 ##### `ProfileService.Client:GetOtherPlayer_ProfileData(player, otherPlayer)`
-**Purpose:** Get another player's data (for leaderboards, trading, etc.)  
-**Returns:** otherPlayer's profileData
+**Purpose:** Get the public part of another player's data (for leaderboards, trading, etc.)  
+**Returns:** a table with only the fields listed in `PUBLIC_FIELDS` in `ProfileService.lua`, or nil if that player has no loaded profile
+
+Any client can call this about any player, exploiters included. `PUBLIC_FIELDS` is empty by default: add only fields a screen shows to everyone, never the whole profile.
 
 ##### `ProfileService.Client:GetProfileAge(player)`
 **Purpose:** Get how old the player's profile is in seconds  
@@ -370,6 +372,7 @@ local Knit = require(ReplicatedStorage.Packages.Knit)
 local ProfileService = Knit.GetService("ProfileService")
 
 -- Get another player's data (e.g., for leaderboard)
+-- "Coins" must be in PUBLIC_FIELDS in ProfileService.lua
 local function GetOtherPlayerCoins(otherPlayer)
     local otherData = ProfileService:GetOtherPlayer_ProfileData(otherPlayer)
     if otherData then

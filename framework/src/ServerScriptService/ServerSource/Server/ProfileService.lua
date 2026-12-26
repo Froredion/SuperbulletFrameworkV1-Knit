@@ -27,6 +27,9 @@ local ActualProfileStore =
 	require(ServerScriptService:WaitForChild("ServerSource"):WaitForChild("Externals"):WaitForChild("ProfileStore"))
 local ProfileTemplate = require(ReplicatedStorage.SharedSource.Datas.ProfileTemplate)
 
+-- Top-level ProfileTemplate fields other players may read, e.g. { "Level", "Coins" }. Everything else stays private.
+local PUBLIC_FIELDS = {}
+
 local PlayerProfileStore
 
 local Profiles = {} -- [player] = profile
@@ -142,9 +145,22 @@ function ProfileService:ChangeData(player, redirectories, newValue)
 	ProfileService.UpdateSpecificData:Fire(player, redirectories, newValue)
 end
 
+-- Any client can call this about any player, so it returns only the fields named in PUBLIC_FIELDS
 function ProfileService.Client:GetOtherPlayer_ProfileData(player, otherPlayer)
-	local _, profileData = ProfileService:GetProfile(otherPlayer)
-	return profileData
+	if typeof(otherPlayer) ~= "Instance" or not otherPlayer:IsA("Player") then
+		return nil
+	end
+
+	local profile = Profiles[otherPlayer]
+	if not profile then
+		return nil
+	end
+
+	local publicData = {}
+	for _, field in ipairs(PUBLIC_FIELDS) do
+		publicData[field] = profile.Data[field]
+	end
+	return publicData
 end
 
 function ProfileService.Client:GetProfileAge(player)
